@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+    <title>CicloFácil - Controle Menstrual</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            transition: background-color 0.3s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        /* Tema claro (padrão) */
+        :root {
+            --bg-primary: #fef7f9;
+            --bg-secondary: #ffffff;
+            --text-primary: #2d1b2e;
+            --text-secondary: #6b4e6e;
+            --accent: #e91e63;
+            --accent-light: #fce4ec;
+            --border: #f0dce4;
+            --card-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            --menstrual: #e91e63;
+            --fertil: #4caf50;
+            --ovulacao: #ffc107;
+            --normal: #fff0f3;
+        }
+
+        body.dark {
+            --bg-primary: #1a1a2e;
+            --bg-secondary: #16213e;
+            --text-primary: #f1f1f1;
+            --text-secondary: #c9b6d0;
+            --accent: #ff4081;
+            --accent-light: #2c1e2a;
+            --border: #2c3e50;
+            --card-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            --menstrual: #ff5c8a;
+            --fertil: #6fbf4c;
+            --ovulacao: #ffb74d;
+            --normal: #1f2a3a;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            padding-bottom: 70px;
+        }
+
+        /* Container principal */
+        .app-container {
+            max-width: 550px;
+            margin: 0 auto;
+            padding: 16px 12px;
+        }
+
+        /* Abas */
+        .tabs {
+            display: flex;
+            background: var(--bg-secondary);
+            border-radius: 32px;
+            padding: 4px;
+            margin-bottom: 24px;
+            gap: 6px;
+            box-shadow: var(--card-shadow);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 10px 0;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-radius: 28px;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .tab-btn.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .tab-content.active-tab {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-secondary);
+            border-radius: 28px;
+            padding: 20px 18px;
+            margin-bottom: 20px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid var(--border);
+        }
+
+        h2, h3 {
+            font-size: 1.4rem;
+            margin-bottom: 12px;
+            color: var(--accent);
+        }
+
+        button, .btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 40px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 12px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0 12px;
+            border-radius: 28px;
+            border: 1px solid var(--border);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin: 15px 0;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 0.85rem;
+            font-weight: 500;
+            background: var(--normal);
+            color: var(--text-primary);
+        }
+
+        .calendar-day.menstrual { background: var(--menstrual); color: white; }
+        .calendar-day.fertil { background: var(--fertil); color: white; }
+        .calendar-day.ovulacao { background: var(--ovulacao); color: #2d1b2e; }
+
+        .symptoms-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        .symptom-chip {
+            background: var(--accent-light);
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            border: 1px solid var(--border);
+        }
+        .symptom-chip.selected {
+            background: var(--accent);
+            color: white;
+        }
+
+        .reminder {
+            background: var(--accent-light);
+            border-radius: 20px;
+            padding: 12px;
+            margin: 8px 0;
+        }
+
+        canvas {
+            max-width: 100%;
+            background: var(--bg-primary);
+            border-radius: 20px;
+            margin: 10px 0;
+        }
+
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logout-btn, .lock-btn {
+            background: transparent;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            width: auto;
+            padding: 6px 12px;
+            margin-top: 0;
+        }
+
+        /* Senha modal */
+        .modal {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: var(--bg-secondary);
+            padding: 24px;
+            border-radius: 32px;
+            width: 80%;
+            max-width: 320px;
+        }
+        .hidden {
+            display: none;
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+<div id="appRoot" class="app-container"></div>
+
+<script>
+    // ------------------------ MODELO DE DADOS ------------------------
+    let currentUser = null;          // dados do usuário logado
+    let menstrualHistory = [];       // [{ start, end }]
+    let symptomsLog = [];            // [{ date, symptoms[] }]
+    let appLocked = false;           // bloqueio ativo
+    let lockPassword = "";           // senha configurada
+
+    // Referências DOM
+    let rootEl;
+    let activeTab = "calendario";
+
+    // Helper: salvar tudo no localStorage
+    function saveAllData() {
+        if (currentUser) {
+            localStorage.setItem(`cicloFacil_user_${currentUser.nome}`, JSON.stringify({
+                user: currentUser,
+                history: menstrualHistory,
+                symptoms: symptomsLog,
+                lockPassword: lockPassword
+            }));
+        }
+        localStorage.setItem("cicloFacil_lastUser", currentUser ? currentUser.nome : "");
+    }
+
+    function loadUserData(username) {
+        const raw = localStorage.getItem(`cicloFacil_user_${username}`);
+        if (raw) {
+            const data = JSON.parse(raw);
+            currentUser = data.user;
+            menstrualHistory = data.history || [];
+            symptomsLog = data.symptoms || [];
+            lockPassword = data.lockPassword || "";
+        } else {
+            currentUser = null;
+            menstrualHistory = [];
+            symptomsLog = [];
+            lockPassword = "";
+        }
+    }
+
+    // Funções de cálculo do ciclo
+    function getCycleLength() {
+        return currentUser?.cicloDias || 28;
+    }
+
+    function getPeriodLength() {
+        return currentUser?.menstruacaoDuracao || 5;
+    }
+
+    function getLastMenstruationDate() {
+        return currentUser?.ultimaMenstruacao ? new Date(currentUser.ultimaMenstruacao) : new Date();
+    }
+
+    // Previsão: data da próxima menstruação
+    function getNextMenstruationStart() {
+        let last = getLastMenstruationDate();
+        let cycle = getCycleLength();
+        let next = new Date(last);
+        next.setDate(last.getDate() + cycle);
+        return next;
+    }
+
+    // Calcular período fértil (6 dias antes da ovulação + ovulação)
+    function getFertileRange(refDate = new Date()) {
+        let last = getLastMenstruationDate();
+        let cycle = getCycleLength();
+        let ovulacao = new Date(last);
+        ovulacao.setDate(last.getDate() + (cycle - 14)); // ovulação no dia (ciclo-14)
+        let fertileStart = new Date(ovulacao);
+        fertileStart.setDate(ovulacao.getDate() - 5);
+        let fertileEnd = new Date(ovulacao);
+        fertileEnd.setDate(ovulacao.getDate() + 1);
+        return { start: fertileStart, end: fertileEnd, ovulation: ovulacao };
+    }
+
+    // Gerar dias do mês atual com marcações
+    function getMonthDaysMarked(year, month) {
+        const firstDay = new Date(year, month, 1);
+        const lastDay = new Date(year, month + 1, 0);
+        const days = [];
+        const fertile = getFertileRange();
+        const nextMenstruation = getNextMenstruationStart();
+        const cycleDur = getCycleLength();
+        const periodDur = getPeriodLength();
+
+        for (let d = 1; d <= lastDay.getDate(); d++) {
+            const currentDate = new Date(year, month, d);
+            let type = "normal";
+            // Verifica menstruação: baseado no histórico + próxima previsão
+            let isMenstrual = false;
+            for (let m of menstrualHistory) {
+                let mStart = new Date(m.start);
+                let mEnd = new Date(m.end);
+                if (currentDate >= mStart && currentDate <= mEnd) isMenstrual = true;
+            }
+            // previsão da próxima menstruação
+            let nextStart = getNextMenstruationStart();
+            let nextEnd = new Date(nextStart);
+            nextEnd.setDate(nextStart.getDate() + periodDur - 1);
+            if (currentDate >= nextStart && currentDate <= nextEnd) isMenstrual = true;
+
+            if (isMenstrual) type = "menstrual";
+            else if (fertile.start <= currentDate && currentDate <= fertile.end) type = "fertil";
+            if (fertile.ovulation.toDateString() === currentDate.toDateString()) type = "ovulacao";
+
+            days.push({ date: currentDate, day: d, type });
+        }
+        return days;
+    }
+
+    // renderização do calendário
+    function renderCalendar() {
+        const container = document.getElementById("calendarView");
+        if (!container) return;
+        const today = new Date();
+        let year = today.getFullYear(), month = today.getMonth();
+        const daysMarked = getMonthDaysMarked(year, month);
+        const weekdays = ["D", "S", "T", "Q", "Q", "S", "S"];
+        let html = `<div class="flex-between"><h3>${today.toLocaleString('pt-BR', { month: 'long', year: 'numeric' })}</h3></div><div class="calendar-grid">`;
+        weekdays.forEach(d => html += `<div style="text-align:center; font-weight:bold;">${d}</div>`);
+        const firstDayOffset = new Date(year, month, 1).getDay();
+        for (let i = 0; i < firstDayOffset; i++) html += `<div></div>`;
+        for (let day of daysMarked) {
+            let cls = "";
+            if (day.type === "menstrual") cls = "menstrual";
+            else if (day.type === "fertil") cls = "fertil";
+            else if (day.type === "ovulacao") cls = "ovulacao";
+            html += `<div class="calendar-day ${cls}">${day.day}</div>`;
+        }
+        html += `</div><div><p>🔴 Menstruação | 🟢 Período Fértil | 🟡 Ovulação</p></div>`;
+        container.innerHTML = html;
+        // mostrar próximas previsões
+        const fertileRange = getFertileRange();
+        const nextMenstruationDate = getNextMenstruationStart();
+        document.getElementById("predictions") && (document.getElementById("predictions").innerHTML = `
+            <div class="reminder"><strong>📅 Próxima menstruação:</strong> ${nextMenstruationDate.toLocaleDateString()}</div>
+            <div class="reminder"><strong>🌸 Período fértil:</strong> ${fertileRange.start.toLocaleDateString()} até ${fertileRange.end.toLocaleDateString()}</div>
+            <div class="reminder"><strong>🥚 Ovulação:</strong> ${fertileRange.ovulation.toLocaleDateString()}</div>
+        `);
+    }
+
+    // Registro de menstruação
+    function registerMenstruation(startDate, endDate) {
+        menstrualHistory.push({ start: startDate, end: endDate });
+        if (currentUser) {
+            currentUser.ultimaMenstruacao = startDate;
+        }
+        saveAllData();
+        renderCalendar();
+        renderStats();
+        showReminders();
+    }
+
+    // Sintomas por data
+    function saveSymptomsForToday(symptomsArray) {
+        const todayStr = new Date().toISOString().slice(0,10);
+        const existing = symptomsLog.find(s => s.date === todayStr);
+        if (existing) existing.symptoms = symptomsArray;
+        else symptomsLog.push({ date: todayStr, symptoms: symptomsArray });
+        saveAllData();
+        alert("Sintomas registrados!");
+    }
+
+    // Estatísticas e gráfico Canvas
+    function renderStats() {
+        const ctx = document.getElementById("statsCanvas")?.getContext("2d");
+        if (!ctx) return;
+        let cycles = [];
+        if (menstrualHistory.length >= 2) {
+            for (let i = 1; i < menstrualHistory.length; i++) {
+                let prevStart = new Date(menstrualHistory[i-1].start);
+                let currStart = new Date(menstrualHistory[i].start);
+                let diff = Math.round((currStart - prevStart) / (1000*3600*24));
+                cycles.push(diff);
+            }
+        }
+        let avgCycle = cycles.length ? cycles.reduce((a,b)=>a+b,0)/cycles.length : getCycleLength();
+        let avgPeriod = menstrualHistory.length ? menstrualHistory.reduce((sum, m) => {
+            let start = new Date(m.start), end = new Date(m.end);
+            return sum + (Math.round((end-start)/(1000*3600*24))+1);
+        },0)/menstrualHistory.length : getPeriodLength();
+
+        let regularity = cycles.length ? (Math.abs(avgCycle - getCycleLength()) <= 3 ? "Regular" : "Irregular") : "Dados insuficientes";
+        document.getElementById("statsText").innerHTML = `
+            <p>📊 Média do ciclo: ${avgCycle.toFixed(1)} dias</p>
+            <p>🩸 Duração média da menstruação: ${avgPeriod.toFixed(1)} dias</p>
+            <p>🔄 Regularidade: ${regularity}</p>
+        `;
+        // gráfico simples
+        ctx.clearRect(0,0,200,100);
+        ctx.fillStyle = "#e91e63";
+        if (cycles.length) {
+            let max = Math.max(...cycles, 35);
+            for (let i=0; i<Math.min(cycles.length,6); i++) {
+                let height = (cycles[i]/max)*80;
+                ctx.fillRect(i*30+10, 90-height, 20, height);
+            }
+        } else {
+            ctx.fillText("Registre mais ciclos", 30, 50);
+        }
+    }
+
+    // lembretes dinâmicos
+    function showReminders() {
+        let msg = "";
+        const today = new Date();
+        const fertile = getFertileRange();
+        const nextMenstruation = getNextMenstruationStart();
+        const diffNextMenstruation = Math.ceil((nextMenstruation - today) / (1000*3600*24));
+        if (diffNextMenstruation === 1) msg = "⚠️ Sua menstruação pode começar amanhã!";
+        else if (fertile.start <= today && today <= fertile.end) msg = "🌸 Hoje pode ser um dia fértil. Atenção!";
+        else if (diffNextMenstruation === 0) msg = "🩸 Sua menstruação deve começar hoje!";
+        const reminderDiv = document.getElementById("reminderBox");
+        if (reminderDiv) reminderDiv.innerHTML = `<div class="reminder">💡 ${msg || "Registre seus sintomas hoje e acompanhe seu ciclo!"}</div>`;
+    }
+
+    // Exportar relatório
+    function exportReport() {
+        let report = `RELATÓRIO CICLO FÁCIL\nUsuária: ${currentUser.nome}\nIdade: ${currentUser.idade}\n`;
+        report += `Histórico menstrual:\n`;
+        menstrualHistory.forEach(m => report += `- ${m.start} a ${m.end}\n`);
+        report += `\nSintomas:\n`;
+        symptomsLog.forEach(s => report += `${s.date}: ${s.symptoms.join(", ")}\n`);
+        const blob = new Blob([report], {type: "text/plain"});
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `ciclo_report_${currentUser.nome}.txt`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
+
+    // Renderização completa da interface principal com abas
+    function renderMainApp() {
+        if (!currentUser) return;
+        rootEl.innerHTML = `
+            <div class="flex-between"><h1>CicloFácil</h1><div><button class="logout-btn" id="logoutBtn">Sair</button><button class="lock-btn" id="lockAppBtn">🔒 Bloquear</button></div></div>
+            <div class="tabs">
+                <button class="tab-btn ${activeTab === 'calendario' ? 'active' : ''}" data-tab="calendario">📅 Calendário</button>
+                <button class="tab-btn ${activeTab === 'sintomas' ? 'active' : ''}" data-tab="sintomas">🤒 Sintomas</button>
+                <button class="tab-btn ${activeTab === 'estatisticas' ? 'active' : ''}" data-tab="estatisticas">📊 Stats</button>
+                <button class="tab-btn ${activeTab === 'educacao' ? 'active' : ''}" data-tab="educacao">📘 Educação</button>
+                <button class="tab-btn ${activeTab === 'config' ? 'active' : ''}" data-tab="config">⚙️ Config</button>
+            </div>
+            <div id="calendario" class="tab-content ${activeTab === 'calendario' ? 'active-tab' : ''}">
+                <div class="card"><div id="calendarView"></div><div id="predictions"></div></div>
+                <div class="card"><h3>Registrar Menstruação</h3><input type="date" id="menstruacaoStart"><input type="date" id="menstruacaoEnd"><button id="saveMenstruacaoBtn">Salvar Período</button></div>
+                <div id="reminderBox"></div>
+            </div>
+            <div id="sintomas" class="tab-content ${activeTab === 'sintomas' ? 'active-tab' : ''}">
+                <div class="card"><h3>Sintomas de hoje</h3><div class="symptoms-grid" id="symptomsGrid"></div><button id="saveSymptomsBtn">Salvar Sintomas</button></div>
+                <div class="card"><h3>Histórico de Sintomas</h3><div id="historySymptomsList"></div></div>
+            </div>
+            <div id="estatisticas" class="tab-content ${activeTab === 'estatisticas' ? 'active-tab' : ''}">
+                <div class="card"><h3>Estatísticas</h3><div id="statsText"></div><canvas id="statsCanvas" width="300" height="150" style="width:100%; max-width:300px; height:auto;"></canvas></div>
+                <div class="card"><h3>Histórico de Ciclos</h3><div id="cycleHistoryList"></div></div>
+            </div>
+            <div id="educacao" class="tab-content ${activeTab === 'educacao' ? 'active-tab' : ''}">
+                <div class="card"><h3>📖 Educação Feminina</h3><p><strong>Ovulação:</strong> Liberação do óvulo, ocorre por volta do 14º dia antes da próxima menstruação.</p><p><strong>Período Fértil:</strong> 5 dias antes + dia da ovulação. Chance de gravidez alta.</p><p><strong>Ciclo Menstrual:</strong> Desde o primeiro dia da menstruação até o dia anterior da próxima. Média 28 dias.</p><p><strong>Dicas:</strong> Mantenha registro de sintomas, cuide da hidratação e pratique auto-conhecimento.</p></div>
+            </div>
+            <div id="config" class="tab-content ${activeTab === 'config' ? 'active-tab' : ''}">
+                <div class="card"><h3>Configurações</h3><button id="toggleDarkModeBtn">🌓 Alternar Modo Escuro</button><button id="editProfileBtn">✏️ Alterar Dados Pessoais</button><button id="clearHistoryBtn">🗑️ Apagar Histórico</button><button id="exportReportBtn">📄 Exportar Relatório</button><button id="setPasswordBtn">🔐 Definir Senha do App</button></div>
+            </div>
+        `;
+        // eventos das abas
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+                activeTab = btn.dataset.tab;
+                renderMainApp();
+            });
+        });
+        renderCalendar();
+        renderSymptomsUI();
+        renderStats();
+        renderHistorySymptoms();
+        renderCycleHistory();
+        showReminders();
+        document.getElementById("saveMenstruacaoBtn")?.addEventListener("click", () => {
+            const start = document.getElementById("menstruacaoStart").value;
+            const end = document.getElementById("menstruacaoEnd").value;
+            if (start && end) registerMenstruation(start, end);
+            else alert("Selecione as datas");
+        });
+        document.getElementById("saveSymptomsBtn")?.addEventListener("click", () => {
+            const selected = Array.from(document.querySelectorAll(".symptom-chip.selected")).map(c => c.innerText);
+            saveSymptomsForToday(selected);
+            renderHistorySymptoms();
+        });
+        document.getElementById("toggleDarkModeBtn")?.addEventListener("click", () => {
+            document.body.classList.toggle("dark");
+            localStorage.setItem("cicloFacilTheme", document.body.classList.contains("dark") ? "dark" : "light");
+        });
+        document.getElementById("clearHistoryBtn")?.addEventListener("click", () => { if(confirm("Apagar todo histórico?")){ menstrualHistory=[]; symptomsLog=[]; saveAllData(); renderMainApp(); } });
+        document.getElementById("exportReportBtn")?.addEventListener("click", exportReport);
+        document.getElementById("editProfileBtn")?.addEventListener("click", () => { localStorage.removeItem(`cicloFacil_user_${currentUser.nome}`); window.location.reload(); });
+        document.getElementById("setPasswordBtn")?.addEventListener("click", () => { let pwd = prompt("Defina uma senha para bloquear o app:"); if(pwd) lockPassword=pwd; saveAllData(); alert("Senha salva!"); });
+        document.getElementById("logoutBtn")?.addEventListener("click", () => { currentUser=null; localStorage.removeItem("cicloFacil_lastUser"); renderLogin(); });
+        document.getElementById("lockAppBtn")?.addEventListener("click", () => { if(lockPassword) showLockScreen(); else alert("Defina uma senha nas configurações primeiro."); });
+    }
+
+    function renderSymptomsUI() {
+        const grid = document.getElementById("symptomsGrid");
+        if (!grid) return;
+        const symList = ["Dor abdominal","Dor de cabeça","Cansaço","Mudança de humor","Acne","Fluxo leve","Fluxo médio","Fluxo intenso"];
+        grid.innerHTML = symList.map(s => `<div class="symptom-chip" data-symptom="${s}">${s}</div>`).join("");
+        document.querySelectorAll(".symptom-chip").forEach(chip => {
+            chip.addEventListener("click", () => chip.classList.toggle("selected"));
+        });
+    }
+    function renderHistorySymptoms() {
+        const container = document.getElementById("historySymptomsList");
+        if(container) container.innerHTML = symptomsLog.slice(-5).reverse().map(s => `<div>📅 ${s.date}: ${s.symptoms.join(", ") || "Nenhum sintoma"}</div>`).join("");
+    }
+    function renderCycleHistory() {
+        const container = document.getElementById("cycleHistoryList");
+        if(container) container.innerHTML = menstrualHistory.map(m => `<div>🩸 ${m.start} → ${m.end}</div>`).reverse().join("");
+    }
+
+    // Tela de cadastro inicial após login
+    function renderInitialSetup(nome, idade) {
+        rootEl.innerHTML = `<div class="card"><h2>Complete seu cadastro</h2>
+            <label>Data da última menstruação</label><input type="date" id="ultimaMenstruacao">
+            <label>Quantos dias dura a menstruação?</label><input type="number" id="duracaoMenstruacao" value="5">
+            <label>Quantos dias dura o ciclo?</label><input type="number" id="cicloDias" value="28">
+            <label>Peso (kg - opcional)</label><input type="number" id="peso">
+            <label>Altura (cm - opcional)</label><input type="number" id="altura">
+            <label>Usa anticoncepcional?</label><select id="anticoncepcional"><option>Não</option><option>Sim</option></select>
+            <label>Objetivo:</label><select id="objetivo"><option>Apenas acompanhar ciclo</option><option>Evitar gravidez</option><option>Tentar engravidar</option></select>
+            <button id="finishSetupBtn">Salvar e Começar</button></div>`;
+        document.getElementById("finishSetupBtn").onclick = () => {
+            const ultimaMenstruacao = document.getElementById("ultimaMenstruacao").value;
+            const duracaoMenstruacao = parseInt(document.getElementById("duracaoMenstruacao").value);
+            const cicloDias = parseInt(document.getElementById("cicloDias").value);
+            if (!ultimaMenstruacao) { alert("Informe a data da última menstruação"); return; }
+            currentUser = { nome, idade, ultimaMenstruacao, menstruacaoDuracao: duracaoMenstruacao, cicloDias, peso: document.getElementById("peso").value, altura: document.getElementById("altura").value, anticoncepcional: document.getElementById("anticoncepcional").value, objetivo: document.getElementById("objetivo").value };
+            menstrualHistory = [{ start: ultimaMenstruacao, end: addDays(new Date(ultimaMenstruacao), duracaoMenstruacao-1).toISOString().slice(0,10) }];
+            symptomsLog = [];
+            saveAllData();
+            renderMainApp();
+        };
+        function addDays(date, days) { let d = new Date(date); d.setDate(d.getDate()+days); return d; }
+    }
+
+    // Tela de login
+    function renderLogin() {
+        rootEl.innerHTML = `<div class="card" style="text-align:center;"><h2>CicloFácil</h2><input type="text" id="loginNome" placeholder="Seu nome"><input type="number" id="loginIdade" placeholder="Idade"><button id="loginBtn">Entrar</button></div>`;
+        document.getElementById("loginBtn").onclick = () => {
+            const nome = document.getElementById("loginNome").value.trim();
+            const idade = document.getElementById("loginIdade").value;
+            if (!nome || !idade) { alert("Preencha nome e idade"); return; }
+            loadUserData(nome);
+            if (currentUser && currentUser.nome === nome) renderMainApp();
+            else renderInitialSetup(nome, idade);
+        };
+    }
+
+    function showLockScreen() {
+        rootEl.innerHTML = `<div class="modal" id="lockModal"><div class="modal-content"><h3>App Bloqueado</h3><input type="password" id="unlockPass" placeholder="Senha"><button id="unlockBtn">Desbloquear</button></div></div>`;
+        document.getElementById("unlockBtn").onclick = () => {
+            if (document.getElementById("unlockPass").value === lockPassword) {
+                renderMainApp();
+            } else alert("Senha incorreta");
+        };
+    }
+
+    function init() {
+        rootEl = document.getElementById("appRoot");
+        const theme = localStorage.getItem("cicloFacilTheme");
+        if (theme === "dark") document.body.classList.add("dark");
+        const lastUser = localStorage.getItem("cicloFacil_lastUser");
+        if (lastUser) { loadUserData(lastUser); if (currentUser) renderMainApp(); else renderLogin(); }
+        else renderLogin();
+    }
+    init();
+</script>
+</body>
+</html>
